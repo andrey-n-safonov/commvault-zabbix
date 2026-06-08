@@ -1,0 +1,323 @@
+zabbix_export:
+  version: '7.4'
+  template_groups:
+    - uuid: e9b8e197-761c-41e9-9a16-fccae62676d9
+      name: Templates/Applications
+  templates:
+    - uuid: 92fbb7f7-8183-4cde-84fa-cfdcda248fe9
+      template: Commvault Backup
+      name: Commvault Backup & Recovery
+      description: |
+        Monitoring template for Commvault Backup & Recovery.
+        Data is collected via commvault_zabbix.py script using REST API v2.
+        All items are Zabbix Trapper — feed data via zabbix_sender.
+      groups:
+        - name: Templates/Applications
+      items:
+        # --- Active jobs ---
+        - uuid: f6394f49-65b1-4b3f-a75d-773eb5351f00
+          name: 'Active jobs: total'
+          type: TRAP
+          key: commvault.jobs.active.count
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          description: Total number of currently running jobs.
+          tags:
+            - tag: component
+              value: jobs
+        - uuid: 03183d0b-54ae-42b6-a3c5-64f1c60f5810
+          name: 'Active jobs: stale (running too long)'
+          type: TRAP
+          key: commvault.jobs.active.stale.count
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          description: Jobs running longer than stale_job_hours from config.
+          tags:
+            - tag: component
+              value: jobs
+          triggers:
+            - uuid: 49d0bde2-541b-42ef-a289-49ef8f22f59f
+              expression: 'last(/Commvault Backup/commvault.jobs.active.stale.count)>0'
+              name: 'Commvault: {ITEM.VALUE} stale job(s) running too long'
+              priority: WARNING
+              description: One or more backup jobs have been running longer than the configured threshold.
+              manual_close: 'YES'
+        - uuid: e75fb769-40b0-4e57-84be-0b3fc4a1bd77
+          name: 'Active jobs: pending'
+          type: TRAP
+          key: commvault.jobs.active.pending.count
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          description: Jobs stuck in Pending state.
+          tags:
+            - tag: component
+              value: jobs
+          triggers:
+            - uuid: ddf023aa-51ab-4c25-ae7b-54b09ec277d0
+              expression: 'last(/Commvault Backup/commvault.jobs.active.pending.count)>0'
+              name: 'Commvault: {ITEM.VALUE} job(s) stuck in Pending state'
+              priority: WARNING
+              manual_close: 'YES'
+
+        # --- Jobs last 24h ---
+        - uuid: f67ffe73-d0c5-42ed-b8c7-f21c07d0c9a5
+          name: 'Jobs 24h: total'
+          type: TRAP
+          key: commvault.jobs.24h.total
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: jobs
+        - uuid: 79129e59-d56b-4556-88b6-854d118255c0
+          name: 'Jobs 24h: completed'
+          type: TRAP
+          key: commvault.jobs.24h.completed
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: jobs
+        - uuid: b56c5227-1e1e-4359-8978-7cc6585b079d
+          name: 'Jobs 24h: completed with errors'
+          type: TRAP
+          key: commvault.jobs.24h.errors
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: jobs
+          triggers:
+            - uuid: e7a2d04d-4673-4cd3-9a80-deb2abeda64e
+              expression: 'last(/Commvault Backup/commvault.jobs.24h.errors)>0'
+              name: 'Commvault: {ITEM.VALUE} job(s) completed with errors in last 24h'
+              priority: WARNING
+              manual_close: 'YES'
+        - uuid: 396a4cf8-f9e3-4b1a-92aa-4d3ed348a2e0
+          name: 'Jobs 24h: failed'
+          type: TRAP
+          key: commvault.jobs.24h.failed
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: jobs
+          triggers:
+            - uuid: 7c3547d0-6eb6-46bd-ba6f-e5ff11aea2b5
+              expression: 'last(/Commvault Backup/commvault.jobs.24h.failed)>0'
+              name: 'Commvault: {ITEM.VALUE} job(s) failed in last 24h'
+              priority: HIGH
+              manual_close: 'YES'
+        - uuid: 2f64cd2a-848d-4513-98fe-a52fc9c860b9
+          name: 'Jobs 24h: success rate (%)'
+          type: TRAP
+          key: commvault.jobs.24h.success_rate
+          history: 30d
+          trends: 90d
+          value_type: FLOAT
+          units: '%'
+          tags:
+            - tag: component
+              value: jobs
+          triggers:
+            - uuid: 007cf341-7fab-4026-8b65-47ea05773da9
+              expression: 'last(/Commvault Backup/commvault.jobs.24h.success_rate)<90'
+              name: 'Commvault: backup success rate below 90% ({ITEM.VALUE}%)'
+              priority: HIGH
+              manual_close: 'YES'
+
+        # --- Events ---
+        - uuid: 52aba42c-59d5-4fcc-9baf-6b43ec7fd3bf
+          name: 'Events: critical in last 1h'
+          type: TRAP
+          key: commvault.events.critical.1h
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: events
+          triggers:
+            - uuid: 4e5415af-ce80-4113-b0b6-c31517aba7e7
+              expression: 'last(/Commvault Backup/commvault.events.critical.1h)>0'
+              name: 'Commvault: {ITEM.VALUE} critical event(s) in last hour'
+              priority: AVERAGE
+              manual_close: 'YES'
+        - uuid: 284ff0ab-1115-4d68-9274-c79c3b47cc02
+          name: 'Events: MediaAgent pipeline errors in last 1h'
+          type: TRAP
+          key: commvault.events.mediaagent_errors.1h
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: events
+          triggers:
+            - uuid: ca0d5650-676e-4f3b-8e84-e2e5a396c027
+              expression: 'last(/Commvault Backup/commvault.events.mediaagent_errors.1h)>0'
+              name: 'Commvault: MediaAgent pipeline failure (error 30:316)'
+              priority: HIGH
+              description: |
+                Failed to set up pipeline to the MediaAgent.
+                Check connectivity between client and MediaAgent, and MediaAgent service status.
+              manual_close: 'YES'
+        - uuid: ae80e6ef-2503-44e5-9850-5938a7395dc7
+          name: 'Events: vCenter errors in last 1h'
+          type: TRAP
+          key: commvault.events.vcenter_errors.1h
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: events
+          triggers:
+            - uuid: dc9b91e5-8145-488e-8857-812289d2286d
+              expression: 'last(/Commvault Backup/commvault.events.vcenter_errors.1h)>0'
+              name: 'Commvault: vCenter-related error in last hour (91:*)'
+              priority: AVERAGE
+              manual_close: 'YES'
+        - uuid: be52d7ce-dcd9-4aa0-a8b4-a96dbc4f877c
+          name: 'Events: snapshot no-space errors in last 1h'
+          type: TRAP
+          key: commvault.events.snapshot_nospace.1h
+          history: 30d
+          trends: 90d
+          value_type: UNSIGNED
+          tags:
+            - tag: component
+              value: events
+          triggers:
+            - uuid: 33dca3ed-bda4-4f3a-849a-f712487316f0
+              expression: 'last(/Commvault Backup/commvault.events.snapshot_nospace.1h)>0'
+              name: 'Commvault: insufficient datastore space for VM snapshot (91:146)'
+              priority: HIGH
+              description: |
+                Commvault cannot create a VM snapshot due to insufficient free space on datastore.
+                Check datastore usage and free up space, or adjust the free space threshold in subclient settings.
+              manual_close: 'YES'
+
+      # --- LLD: per-subclient last job status ---
+      discovery_rules:
+        - uuid: c408dce3-33c6-451f-b3c1-a05c661e146e
+          name: 'Subclient discovery'
+          type: TRAP
+          key: commvault.subclients.discovery
+          delay: '0'
+          description: |
+            LLD discovery of Commvault subclients.
+            Run: commvault_zabbix.py discover | zabbix_sender ...
+            Macros: {#CLIENT_NAME}, {#SUBCLIENT_NAME}, {#APP_NAME}
+          item_prototypes:
+            - uuid: 64469604-209a-4990-8b28-6bc8e188f94b
+              name: 'Last job status: {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.lastjob.status[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 30d
+              trends: 90d
+              value_type: UNSIGNED
+              description: |
+                1 = Completed
+                2 = Completed with errors
+                3 = Failed / Killed / Failed to Start
+              valuemap:
+                name: 'Commvault job status'
+              tags:
+                - tag: component
+                  value: subclient
+                - tag: client
+                  value: '{#CLIENT_NAME}'
+                - tag: subclient
+                  value: '{#SUBCLIENT_NAME}'
+            - uuid: 0a37ffd7-8615-4f32-9c9a-98f331c762df
+              name: 'Last job status text: {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.lastjob.status_text[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 30d
+              trends: '0'
+              value_type: TEXT
+              tags:
+                - tag: component
+                  value: subclient
+            - uuid: 806488ff-96dd-46af-aacf-062c785164c4
+              name: 'Last job duration (hours): {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.lastjob.elapsed_hours[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 30d
+              trends: 90d
+              value_type: FLOAT
+              units: h
+              tags:
+                - tag: component
+                  value: subclient
+          trigger_prototypes:
+            - uuid: 6320450d-530e-4e02-8d45-0401c0d3f65e
+              expression: 'last(/Commvault Backup/commvault.lastjob.status[{#CLIENT_NAME},{#SUBCLIENT_NAME}])=3'
+              name: 'Commvault: backup FAILED — {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              priority: HIGH
+              description: Last backup job for this subclient failed or could not start.
+              manual_close: 'YES'
+            - uuid: 9e253284-e5e1-443b-8570-27052affb521
+              expression: 'last(/Commvault Backup/commvault.lastjob.status[{#CLIENT_NAME},{#SUBCLIENT_NAME}])=2'
+              name: 'Commvault: backup completed with errors — {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              priority: WARNING
+              manual_close: 'YES'
+
+        - uuid: 1697b528-f55b-40ca-b1fc-586475457a0e
+          name: 'Active job discovery'
+          type: TRAP
+          key: commvault.activejobs.discovery
+          delay: '0'
+          description: LLD discovery of currently active (running) backup jobs.
+          item_prototypes:
+            - uuid: ec56965f-f270-4e2d-806c-4882ddaa14bd
+              name: 'Active job status: {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.job.status[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 7d
+              trends: '0'
+              value_type: TEXT
+              tags:
+                - tag: component
+                  value: active-job
+            - uuid: 0cc40790-b603-42d3-9a97-c5705e7dd061
+              name: 'Active job progress (%): {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.job.percent[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 7d
+              trends: '0'
+              value_type: UNSIGNED
+              units: '%'
+              tags:
+                - tag: component
+                  value: active-job
+            - uuid: b1ef9cf9-3287-4037-a108-4099633351b5
+              name: 'Active job elapsed (hours): {#CLIENT_NAME} / {#SUBCLIENT_NAME}'
+              type: TRAP
+              key: 'commvault.job.elapsed_hours[{#CLIENT_NAME},{#SUBCLIENT_NAME}]'
+              history: 7d
+              trends: '0'
+              value_type: FLOAT
+              units: h
+              tags:
+                - tag: component
+                  value: active-job
+
+      valuemaps:
+        - uuid: 152cfb95-c710-4b3a-9831-c527d59201d9
+          name: 'Commvault job status'
+          mappings:
+            - value: '1'
+              newvalue: Completed
+            - value: '2'
+              newvalue: 'Completed with errors'
+            - value: '3'
+              newvalue: Failed
