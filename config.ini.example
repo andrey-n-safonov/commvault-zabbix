@@ -1,0 +1,17 @@
+[commvault]
+# CommServer hostname or IP
+host = commserver.example.com
+# REST API v2 port (default 81)
+port = 81
+# API user credentials
+username = apiuser
+password = YourPasswordHere
+# Jobs running longer than this are considered stale (triggers warning)
+stale_job_hours = 4
+
+[zabbix]
+# Zabbix server address (for zabbix_sender)
+server = 127.0.0.1
+port = 10051
+# Zabbix host name (must match the host configured in Zabbix frontend)
+host = Commvault
