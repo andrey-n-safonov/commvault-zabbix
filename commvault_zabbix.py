@@ -199,12 +199,15 @@ def collect_metrics(api: CommvaultAPI, cfg: configparser.ConfigParser) -> list:
     m("commvault.jobs.active.pending.count",
       sum(1 for j in active if j["status"] == "Pending"))
 
+    active_lld = []
     for j in active:
         sc = j["subclientName"]
         cl = j["clientName"]
         m(f"commvault.job.status[{cl},{sc}]", j["status"])
         m(f"commvault.job.percent[{cl},{sc}]", j["percentComplete"])
         m(f"commvault.job.elapsed_hours[{cl},{sc}]", round(j["jobElapsedTime"] / 3600, 2))
+        active_lld.append({"{#CLIENT_NAME}": cl, "{#SUBCLIENT_NAME}": sc})
+    m("commvault.activejobs.discovery", json.dumps({"data": active_lld}, separators=(",", ":")))
 
     # Finished jobs (last 24h)
     finished = api.get_finished_jobs(86400)
