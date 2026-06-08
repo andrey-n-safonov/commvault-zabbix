@@ -293,7 +293,7 @@ def send_to_zabbix(metrics: list, cfg: configparser.ConfigParser):
     else:
         cmd = ["zabbix_sender", "-z", zabbix_server, "-p", zabbix_port, "-i", "-"]
 
-    result = subprocess.run(cmd, input=lines.encode(), capture_output=True, text=True)
+    result = subprocess.run(cmd, input=lines, capture_output=True, text=True)
 
     if result.returncode not in (0, 2):  # 2 = some items failed but partial success
         print(f"ERROR: zabbix_sender failed:\n{result.stderr}", file=sys.stderr)
