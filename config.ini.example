@@ -15,3 +15,6 @@ server = 127.0.0.1
 port = 10051
 # Zabbix host name (must match the host configured in Zabbix frontend)
 host = Commvault
+# If zabbix_sender is not installed on the host but runs in a Docker container,
+# set this to the container name. Leave empty to use local zabbix_sender.
+docker_container = zabbix-server

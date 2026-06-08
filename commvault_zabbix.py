@@ -281,10 +281,18 @@ def send_to_zabbix(metrics: list, cfg: configparser.ConfigParser):
     zabbix_server = cfg["zabbix"]["server"]
     zabbix_port = cfg.get("zabbix", "port", fallback="10051")
     zabbix_host = cfg["zabbix"]["host"]
+    docker_container = cfg.get("zabbix", "docker_container", fallback="").strip()
 
     lines = "\n".join(f"{zabbix_host} {key} {value}" for _, key, value in metrics)
 
-    cmd = ["zabbix_sender", "-z", zabbix_server, "-p", zabbix_port, "-i", "-"]
+    if docker_container:
+        cmd = [
+            "docker", "exec", "-i", docker_container,
+            "zabbix_sender", "-z", zabbix_server, "-p", zabbix_port, "-i", "-",
+        ]
+    else:
+        cmd = ["zabbix_sender", "-z", zabbix_server, "-p", zabbix_port, "-i", "-"]
+
     result = subprocess.run(cmd, input=lines.encode(), capture_output=True, text=True)
 
     if result.returncode not in (0, 2):  # 2 = some items failed but partial success
